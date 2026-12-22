@@ -24,8 +24,11 @@ once users can update.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes,
+including how it handles the Knocki account credentials and session token (they
+must only ever be sent to the Knocki cloud, and never written to the logs).
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the third-party services and APIs this integration talks to (the Knocki cloud
+and app: report to Knocki).

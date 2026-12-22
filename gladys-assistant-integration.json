@@ -4,176 +4,368 @@
   "name": "Knocki",
   "description": {
     "en": "Knocki tap sensor: trigger actions by tapping on a surface",
-    "fr": "Intégration Knocki pour Gladys Assistant.",
-    "de": "Knocki-Integration für Gladys Assistant.",
-    "es": "Integración de Knocki para Gladys Assistant."
+    "fr": "Capteur Knocki : déclenchez des scènes Gladys en tapotant une table, un mur ou une porte.",
+    "de": "Knocki-Klopfsensor: Gladys-Szenen durch Klopfen auf Tisch, Wand oder Tür auslösen.",
+    "es": "Sensor Knocki: active escenas de Gladys dando golpecitos en una mesa, pared o puerta."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-knocki:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-knocki/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Set up your Knocki in the Knocki app first. Then, for each gesture Gladys should receive, add a \"Home Assistant\" action to it in the app: every such task becomes a device in Gladys. Enter the e-mail and password of your Knocki account below.",
+        "fr": "Installez d'abord votre Knocki avec l'app Knocki. Puis, pour chaque geste que Gladys doit recevoir, ajoutez-lui une action « Home Assistant » dans l'app : chacune de ces tâches devient un appareil dans Gladys. Saisissez ci-dessous l'e-mail et le mot de passe de votre compte Knocki.",
+        "de": "Richten Sie Ihren Knocki zuerst in der Knocki-App ein. Fügen Sie dann jeder Geste, die Gladys empfangen soll, in der App eine „Home Assistant“-Aktion hinzu: Jede dieser Aufgaben wird ein Gerät in Gladys. Geben Sie unten die E-Mail-Adresse und das Passwort Ihres Knocki-Kontos ein.",
+        "es": "Configure primero su Knocki con la app Knocki. Después, a cada gesto que Gladys deba recibir, añádale una acción «Home Assistant» en la app: cada una de estas tareas se convierte en un dispositivo en Gladys. Introduzca abajo el correo y la contraseña de su cuenta Knocki."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://knocki.com",
+          "label": {
+            "en": "Knocki website",
+            "fr": "Site de Knocki",
+            "de": "Knocki-Website",
+            "es": "Sitio web de Knocki"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "Knocki account e-mail",
+        "fr": "E-mail du compte Knocki",
+        "de": "E-Mail des Knocki-Kontos",
+        "es": "Correo de la cuenta Knocki"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The e-mail you sign in to the Knocki app with.",
+        "fr": "L'e-mail avec lequel vous vous connectez à l'app Knocki.",
+        "de": "Die E-Mail-Adresse, mit der Sie sich in der Knocki-App anmelden.",
+        "es": "El correo con el que inicia sesión en la app Knocki."
+      },
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.fr",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Knocki account password",
+        "fr": "Mot de passe du compte Knocki",
+        "de": "Passwort des Knocki-Kontos",
+        "es": "Contraseña de la cuenta Knocki"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
-      },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "required": true
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "knock_detected",
+      "label": {
+        "en": "Knocki gesture tapped",
+        "fr": "Geste Knocki tapoté",
+        "de": "Knocki-Geste geklopft",
+        "es": "Gesto Knocki tocado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Someone tapped the pattern of a Knocki task on its surface.",
+        "fr": "Quelqu'un a tapoté le motif d'une tâche Knocki sur sa surface.",
+        "de": "Jemand hat das Muster einer Knocki-Aufgabe auf die Oberfläche geklopft.",
+        "es": "Alguien ha tocado el patrón de una tarea Knocki sobre su superficie."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Task (all when empty)",
+            "fr": "Tâche (toutes si vide)",
+            "de": "Aufgabe (alle, wenn leer)",
+            "es": "Tarea (todas si está vacío)"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "task_name",
+          "type": "string",
+          "label": {
+            "en": "Task name",
+            "fr": "Nom de la tâche",
+            "de": "Name der Aufgabe",
+            "es": "Nombre de la tarea"
+          }
         },
         {
-          "key": "target",
+          "key": "knocki_device",
+          "type": "string",
+          "label": {
+            "en": "Knocki sensor id",
+            "fr": "Identifiant du capteur Knocki",
+            "de": "Kennung des Knocki-Sensors",
+            "es": "Identificador del sensor Knocki"
+          }
+        }
+      ]
+    },
+    {
+      "key": "task_changed",
+      "label": {
+        "en": "Knocki task changed",
+        "fr": "Tâche Knocki modifiée",
+        "de": "Knocki-Aufgabe geändert",
+        "es": "Tarea Knocki modificada"
+      },
+      "description": {
+        "en": "A task was added, renamed or removed in the Knocki app.",
+        "fr": "Une tâche a été ajoutée, renommée ou supprimée dans l'app Knocki.",
+        "de": "Eine Aufgabe wurde in der Knocki-App hinzugefügt, umbenannt oder entfernt.",
+        "es": "Se ha añadido, renombrado o eliminado una tarea en la app Knocki."
+      },
+      "fields": [
+        {
+          "key": "change",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Change",
+            "fr": "Modification",
+            "de": "Änderung",
+            "es": "Cambio"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "added",
+              "label": { "en": "Added", "fr": "Ajoutée", "de": "Hinzugefügt", "es": "Añadida" }
+            },
+            {
+              "value": "updated",
+              "label": { "en": "Updated", "fr": "Modifiée", "de": "Geändert", "es": "Modificada" }
+            },
+            {
+              "value": "removed",
+              "label": { "en": "Removed", "fr": "Supprimée", "de": "Entfernt", "es": "Eliminada" }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "change",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Change (added, updated, removed)",
+            "fr": "Modification (added, updated, removed)",
+            "de": "Änderung (added, updated, removed)",
+            "es": "Cambio (added, updated, removed)"
+          }
+        },
+        {
+          "key": "task_name",
+          "type": "string",
+          "label": {
+            "en": "Task name",
+            "fr": "Nom de la tâche",
+            "de": "Name der Aufgabe",
+            "es": "Nombre de la tarea"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cloud_connection_changed",
+      "label": {
+        "en": "Knocki cloud connection changed",
+        "fr": "Connexion au cloud Knocki modifiée",
+        "de": "Verbindung zur Knocki-Cloud geändert",
+        "es": "Conexión con la nube de Knocki modificada"
+      },
+      "description": {
+        "en": "The real-time link to Knocki was lost for over a minute, or came back.",
+        "fr": "Le lien temps réel avec Knocki a été perdu plus d'une minute, ou est revenu.",
+        "de": "Die Echtzeitverbindung zu Knocki war über eine Minute getrennt oder ist zurück.",
+        "es": "El enlace en tiempo real con Knocki se perdió más de un minuto, o ha vuelto."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "multi_select",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          },
+          "options": [
+            {
+              "value": "disconnected",
+              "label": { "en": "Lost", "fr": "Perdue", "de": "Getrennt", "es": "Perdida" }
+            },
+            {
+              "value": "connected",
+              "label": {
+                "en": "Back",
+                "fr": "Rétablie",
+                "de": "Wiederhergestellt",
+                "es": "Restablecida"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Connection (connected, disconnected)",
+            "fr": "Connexion (connected, disconnected)",
+            "de": "Verbindung (connected, disconnected)",
+            "es": "Conexión (connected, disconnected)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_tasks",
+      "label": {
+        "en": "Refresh the Knocki tasks",
+        "fr": "Actualiser les tâches Knocki",
+        "de": "Knocki-Aufgaben aktualisieren",
+        "es": "Actualizar las tareas Knocki"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Re-read the tasks of the Knocki account and count them.",
+        "fr": "Relit les tâches du compte Knocki et les compte.",
+        "de": "Liest die Aufgaben des Knocki-Kontos neu ein und zählt sie.",
+        "es": "Vuelve a leer las tareas de la cuenta Knocki y las cuenta."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "task_count",
+          "type": "number",
+          "label": {
+            "en": "Number of tasks",
+            "fr": "Nombre de tâches",
+            "de": "Anzahl der Aufgaben",
+            "es": "Número de tareas"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_last_knock",
+      "label": {
+        "en": "Get the last Knocki knock",
+        "fr": "Lire le dernier geste Knocki",
+        "de": "Letztes Knocki-Klopfen abrufen",
+        "es": "Obtener el último toque Knocki"
+      },
+      "description": {
+        "en": "When a task, or any task, was last tapped.",
+        "fr": "Quand une tâche, ou n'importe laquelle, a été tapotée pour la dernière fois.",
+        "de": "Wann eine Aufgabe, oder irgendeine, zuletzt geklopft wurde.",
+        "es": "Cuándo se tocó por última vez una tarea, o cualquiera."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Task (all when empty)",
+            "fr": "Tâche (toutes si vide)",
+            "de": "Aufgabe (alle, wenn leer)",
+            "es": "Tarea (todas si está vacío)"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "has_knocked",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "A knock was seen",
+            "fr": "Un geste a été vu",
+            "de": "Ein Klopfen wurde erkannt",
+            "es": "Se ha detectado un toque"
+          }
+        },
+        {
+          "key": "task_name",
+          "type": "string",
+          "label": {
+            "en": "Task name",
+            "fr": "Nom de la tâche",
+            "de": "Name der Aufgabe",
+            "es": "Nombre de la tarea"
+          }
+        },
+        {
+          "key": "seconds_since_knock",
+          "type": "number",
+          "label": {
+            "en": "Seconds since the knock (-1: none)",
+            "fr": "Secondes depuis le geste (-1 : aucun)",
+            "de": "Sekunden seit dem Klopfen (-1: keines)",
+            "es": "Segundos desde el toque (-1: ninguno)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
+      "key": "knocki_status",
+      "label": {
+        "en": "Knocki",
+        "fr": "Knocki",
+        "de": "Knocki",
+        "es": "Knocki"
+      },
       "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+        "en": "Knocks over 24 h, tasks with their last knock, cloud connection.",
+        "fr": "Gestes sur 24 h, tâches avec leur dernier geste, connexion au cloud.",
+        "de": "Klopfen in 24 Std., Aufgaben mit letztem Klopfen, Cloud-Verbindung.",
+        "es": "Toques en 24 h, tareas con su último toque, conexión con la nube."
       },
       "icon": "activity",
-      "action_timeout_seconds": 15
+      "action_timeout_seconds": 30
     }
   ]
 }

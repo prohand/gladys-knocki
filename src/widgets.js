@@ -1,169 +1,176 @@
 // -----------------------------------------------------------------------------
 // Dashboard widgets (SDK v0.14+, Gladys 5.1+).
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
+// `knocki_status` puts the essentials of the integration on the dashboard:
+// knocks of the last 24 hours, number of tasks, the tasks with the date of
+// their last knock (the core formats the date in the viewer's language and
+// time zone), the state of the Knocki cloud connection, and a "Refresh"
+// button that re-reads the task list.
 //
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// Each entry of WIDGETS is keyed by the widget `key` declared in the manifest
+// and exposes:
+//   - get(service, { settings, language, units }): the content, registered by
+//     index.js with `gladys.onWidgetGet(key, ...)`;
+//   - action(service, { actionKey, params, settings }): a tapped `button`,
+//     registered with `gladys.onWidgetAction`.
+// The service nudges the widget (requestWidgetRefresh) on every knock, task
+// change and connection change: the TTL is only a safety net.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { MESSAGES, refreshedMessage } from './messages.js';
 
 const logger = createLogger({ name: 'widgets' });
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export const KNOCKI_STATUS_WIDGET = 'knocki_status';
+export const WIDGET_KEYS = [KNOCKI_STATUS_WIDGET];
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+export const KNOCKI_STATUS_ACTIONS = { REFRESH: 'refresh' };
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
+// A `list` card-list shows 8 rows at most.
+const MAX_LISTED_TASKS = 8;
+
+const TEXT = {
+  knocks: {
+    en: 'Knocks (24 h)',
+    fr: 'Gestes (24 h)',
+    de: 'Klopfen (24 Std.)',
+    es: 'Toques (24 h)',
+  },
+  tasks: { en: 'Tasks', fr: 'Tâches', de: 'Aufgaben', es: 'Tareas' },
+  cloud: { en: 'Knocki cloud', fr: 'Cloud Knocki', de: 'Knocki-Cloud', es: 'Nube de Knocki' },
+  lastKnock: { en: 'Last knock', fr: 'Dernier geste', de: 'Letztes Klopfen', es: 'Último toque' },
+  noKnock: {
+    en: 'No knock yet',
+    fr: 'Aucun geste encore',
+    de: 'Noch kein Klopfen',
+    es: 'Ningún toque todavía',
+  },
+  noTask: {
+    en: 'No task yet. In the Knocki app, bind a gesture to a "Home Assistant" action: it shows up here.',
+    fr: 'Aucune tâche. Dans l’app Knocki, associez un geste à une action « Home Assistant » : elle apparaîtra ici.',
+    de: 'Noch keine Aufgabe. Verknüpfen Sie in der Knocki-App eine Geste mit einer „Home Assistant“-Aktion: Sie erscheint hier.',
+    es: 'Ninguna tarea. En la app Knocki, asocie un gesto a una acción «Home Assistant»: aparecerá aquí.',
+  },
+  refresh: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+};
+
+const STATUS = {
+  connected: {
+    value: { en: 'Connected', fr: 'Connecté', de: 'Verbunden', es: 'Conectado' },
+    color: WIDGET_COLORS.SUCCESS,
+  },
+  reconnecting: {
+    value: {
+      en: 'Reconnecting…',
+      fr: 'Reconnexion…',
+      de: 'Wiederverbindung…',
+      es: 'Reconectando…',
+    },
+    color: WIDGET_COLORS.WARNING,
+  },
+  connecting: {
+    value: { en: 'Connecting…', fr: 'Connexion…', de: 'Verbindung…', es: 'Conectando…' },
+    color: WIDGET_COLORS.INFO,
+  },
+  not_configured: {
+    value: {
+      en: 'Not configured',
+      fr: 'Non configuré',
+      de: 'Nicht eingerichtet',
+      es: 'Sin configurar',
+    },
+    color: WIDGET_COLORS.NEUTRAL,
+  },
+  auth_error: {
+    value: {
+      en: 'Invalid credentials',
+      fr: 'Identifiants refusés',
+      de: 'Ungültige Zugangsdaten',
+      es: 'Credenciales no válidas',
+    },
+    color: WIDGET_COLORS.DANGER,
+  },
+  unreachable: {
+    value: { en: 'Unreachable', fr: 'Injoignable', de: 'Nicht erreichbar', es: 'Inaccesible' },
     color: WIDGET_COLORS.DANGER,
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+/** How the connection reads in the status row. */
+export function connectionStatus(service) {
+  switch (service.status) {
+    case 'connected':
+      return service.disconnectAnnounced ? STATUS.reconnecting : STATUS.connected;
+    case 'not_configured':
+    case 'auth_error':
+    case 'unreachable':
+      return STATUS[service.status];
+    default:
+      return STATUS.connecting;
+  }
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
-    return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
-    };
-  }
-  return { value, color };
+/** Tasks, most recently knocked first, then never knocked ones by name. */
+function sortedTasks(service) {
+  return service.taskSummaries().sort((a, b) => {
+    if (a.lastKnockAt && b.lastKnockAt) return b.lastKnockAt.localeCompare(a.lastKnockAt);
+    if (a.lastKnockAt || b.lastKnockAt) return a.lastKnockAt ? -1 : 1;
+    return a.task.name.localeCompare(b.task.name);
+  });
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
+  [KNOCKI_STATUS_WIDGET]: {
+    async get(service) {
+      logger.debug(`onWidgetGet <- ${KNOCKI_STATUS_WIDGET}`);
+      const tasks = sortedTasks(service);
+      const components = [
+        { type: 'value', label: TEXT.knocks, icon: 'activity', value: service.knocksLastDay() },
+        { type: 'value', label: TEXT.tasks, icon: 'list', value: tasks.length },
+      ];
+      if (tasks.length > 0) {
+        components.push({
+          type: 'card-list',
+          display: 'list',
+          items: tasks
+            .slice(0, MAX_LISTED_TASKS)
+            .map(({ task, lastKnockAt }) =>
+              lastKnockAt
+                ? { title: task.name, subtitle: TEXT.lastKnock, date: lastKnockAt }
+                : { title: task.name, subtitle: TEXT.noKnock },
             ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
+        });
+      } else if (service.status === 'connected') {
+        components.push({ type: 'text', variant: 'body', text: TEXT.noTask });
+      }
+      components.push({
+        type: 'status',
+        items: [{ label: TEXT.cloud, icon: 'cloud', ...connectionStatus(service) }],
+      });
+      if (service.status === 'connected') {
+        components.push({
+          type: 'button',
+          label: TEXT.refresh,
+          icon: 'refresh-cw',
+          style: 'secondary',
+          action: { key: KNOCKI_STATUS_ACTIONS.REFRESH },
+        });
+      }
+      return { ttl_seconds: 300, components };
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    // Resolves the toast; after it the core refetches the content.
+    async action(service, { actionKey }) {
+      logger.info(`onWidgetAction <- ${KNOCKI_STATUS_WIDGET}.${actionKey}`);
+      if (actionKey !== KNOCKI_STATUS_ACTIONS.REFRESH) {
+        throw new Error(`Unknown widget action: ${actionKey}`);
       }
-      // Throwing acks the action as failed: the message reaches the user.
-      throw new Error(`Unknown widget action: ${actionKey}`);
+      if (service.status !== 'connected') {
+        return MESSAGES.notConnected;
+      }
+      const tasks = await service.refreshTasks();
+      return refreshedMessage(tasks.length);
     },
   },
 };
-
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
-export function refreshWidgets(gladys) {
-  for (const key of Object.keys(WIDGETS)) {
-    gladys.requestWidgetRefresh(key);
-  }
-}
