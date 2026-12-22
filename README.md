@@ -1,8 +1,13 @@
 # Knocki
 
-Knocki tap sensor: trigger actions by tapping on a surface
+Knocki tap sensor: trigger Gladys scenes by tapping on a surface.
 
-_Intégration Knocki pour Gladys Assistant._
+_Capteur Knocki : déclenchez des scènes Gladys en tapotant une surface._
+
+Each task of the Knocki account (a gesture bound to a "Home Assistant" action in
+the Knocki app) becomes a Gladys device that receives a click on every tap, in
+real time, through the Knocki cloud. Scene triggers, scene actions and a
+dashboard widget come with it.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
