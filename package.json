@@ -1,6 +1,6 @@
 {
   "name": "gladys-knocki",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Knocki integration for Gladys Assistant: trigger scenes by tapping on a surface.",
   "type": "module",

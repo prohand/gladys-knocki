@@ -8,8 +8,8 @@
     "de": "Knocki-Klopfsensor: Gladys-Szenen durch Klopfen auf Tisch, Wand oder Tür auslösen.",
     "es": "Sensor Knocki: active escenas de Gladys dando golpecitos en una mesa, pared o puerta."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/prohand/gladys-knocki:1.0.0",
+  "version": "1.1.0",
+  "docker_image": "ghcr.io/prohand/gladys-knocki:1.1.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-knocki/main/cover.png",
   "categories": ["services"],
@@ -167,15 +167,30 @@
           "options": [
             {
               "value": "added",
-              "label": { "en": "Added", "fr": "Ajoutée", "de": "Hinzugefügt", "es": "Añadida" }
+              "label": {
+                "en": "Added",
+                "fr": "Ajoutée",
+                "de": "Hinzugefügt",
+                "es": "Añadida"
+              }
             },
             {
               "value": "updated",
-              "label": { "en": "Updated", "fr": "Modifiée", "de": "Geändert", "es": "Modificada" }
+              "label": {
+                "en": "Updated",
+                "fr": "Modifiée",
+                "de": "Geändert",
+                "es": "Modificada"
+              }
             },
             {
               "value": "removed",
-              "label": { "en": "Removed", "fr": "Supprimée", "de": "Entfernt", "es": "Eliminada" }
+              "label": {
+                "en": "Removed",
+                "fr": "Supprimée",
+                "de": "Entfernt",
+                "es": "Eliminada"
+              }
             }
           ]
         }
@@ -230,7 +245,12 @@
           "options": [
             {
               "value": "disconnected",
-              "label": { "en": "Lost", "fr": "Perdue", "de": "Getrennt", "es": "Perdida" }
+              "label": {
+                "en": "Lost",
+                "fr": "Perdue",
+                "de": "Getrennt",
+                "es": "Perdida"
+              }
             },
             {
               "value": "connected",

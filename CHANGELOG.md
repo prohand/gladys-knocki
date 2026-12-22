@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
 ### Added
 
 - First version of the Knocki integration, created from the Gladys JavaScript template.
@@ -29,4 +31,5 @@ the notes of the version's GitHub Release.
 
 - The example devices, the Open-Meteo weather driver and the demo scene trigger, scene action and widget of the template.
 
-[Unreleased]: https://github.com/prohand/gladys-knocki/commits/main
+[Unreleased]: https://github.com/prohand/gladys-knocki/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/prohand/gladys-knocki/releases/tag/v1.1.0
